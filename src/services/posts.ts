@@ -1,5 +1,6 @@
 import { excerpt as extractExcerpt } from "../lib/markdown";
 import { readingMinutes, slugify } from "../lib/brand";
+import { utcDayStart } from "../lib/metrics";
 import { siteLocale } from "../lib/i18n";
 import { getSeriesById, resolveSeries } from "./series";
 import { ulid } from "../lib/id";
@@ -167,22 +168,40 @@ export async function getNeighbours(
 }
 
 /**
- * 浏览量自增（读者端 `POST /api/views` 调用）。
+ * 记录一次已发布文章的阅读（读者端 `POST /api/views` 调用）。
  *
- * 去重放在浏览器：同一浏览器对同一篇文章只上报一次（localStorage 记 path → visitorId），
- * 所以这里**只负责 +1**，不存访客、不写第二张表、不做任何"是否来过"的判断。
+ * `countTotal` 控制文章累计阅读数（`posts.views`，同一浏览器每篇只计一次）；
+ * `countMonth` 控制后台概览的每日桶（`post_view_days`，同一浏览器每篇每月计一次）。
+ * 两个开关都由前端 localStorage 决定，服务端不保存访客身份。
  *
  * 条件里带 `status = 'published'`：草稿不该被前台接口摸到，也不该因为谁试过而涨数字。
- * `RETURNING views` 把自增后的值一次带回，省掉再查一次（并发下也不会读到别人的值）。
- * 返回 `null` 表示文章不存在或未发布。
+ * 用 `UPDATE ... views + 0 RETURNING id, views` 一次带回当前值，即使这次只记月度桶
+ * 也能把最新累计数展示给页面。返回 `null` 表示文章不存在或未发布。
  */
-export async function incrementPublishedViews(env: Env, slug: string): Promise<number | null> {
+export async function incrementPublishedViews(
+  env: Env,
+  slug: string,
+  options: { countTotal?: boolean; countMonth?: boolean; now?: number } = {},
+): Promise<number | null> {
+  const countTotal = options.countTotal !== false;
+  const countMonth = options.countMonth !== false;
+  const now = options.now ?? Date.now();
   const row = await env.DB.prepare(
-    "UPDATE posts SET views = views + 1 WHERE slug = ? AND status = 'published' RETURNING views",
+    "UPDATE posts SET views = views + ? WHERE slug = ? AND status = 'published' RETURNING id, views",
   )
-    .bind(slug)
-    .first<{ views: number }>();
-  return row?.views ?? null;
+    .bind(countTotal ? 1 : 0, slug)
+    .first<{ id: string; views: number }>();
+  if (!row) return null;
+
+  if (countMonth) {
+    await env.DB.prepare(
+      `INSERT INTO post_view_days (post_id, day, views) VALUES (?, ?, 1)
+       ON CONFLICT(post_id, day) DO UPDATE SET views = views + 1`,
+    )
+      .bind(row.id, utcDayStart(now))
+      .run();
+  }
+  return row.views;
 }
 
 export type PostInput = {
@@ -349,6 +368,7 @@ export async function updatePost(env: Env, id: string, input: PostInput): Promis
 export async function deletePost(env: Env, id: string): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM post_tags WHERE post_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM post_view_days WHERE post_id = ?").bind(id),
     env.DB.prepare("DELETE FROM comments WHERE post_id = ?").bind(id),
     env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
   ]);

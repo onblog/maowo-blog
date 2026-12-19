@@ -251,7 +251,7 @@ export function PostPage({
             <span class="dot" aria-hidden="true">·</span>
             <span>{t(locale, "post.reading_time", { n: post.reading_minutes })}</span>
             {/*
-              浏览量来自 posts.views（读者端去重后由 /api/views 递增）。
+              浏览量来自 posts.views（读者端去重后由 /api/views 递增；同一接口也把近 30 天浏览记入 post_view_days）。
               模板从 i18n 取，前端拿到接口返回值后只替换 `{n}`，不必在 JS 里再维护一份文案。
             */}
             <span class="dot" aria-hidden="true">·</span>

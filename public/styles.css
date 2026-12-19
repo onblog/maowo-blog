@@ -2763,6 +2763,112 @@ a.post-nav__item:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* 概览：三张统计卡 + 阅读 Top 10 */
+.overview-lede {
+  margin: -10px 0 20px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 26px;
+}
+.overview-card {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 2px solid var(--hairline);
+  border-radius: var(--radius);
+}
+.overview-card__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.overview-card__value {
+  display: block;
+  margin: 6px 0 4px;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 900;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.overview-card__hint {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+.overview-section {
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 2px solid var(--hairline);
+  border-radius: var(--radius);
+}
+.overview-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.overview-section__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.overview-section__hint {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.overview-top {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.overview-top__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--hairline);
+}
+.overview-top__item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.overview-top__rank {
+  width: 26px;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.overview-top__title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.overview-top__title:hover {
+  color: var(--accent-deep);
+}
+.overview-top__views {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .admin-posts {
   list-style: none;
   margin: 0;
@@ -3609,6 +3715,9 @@ a.post-nav__item:hover {
     overflow-x: auto;
     position: static;
     padding-bottom: 4px;
+  }
+  .overview-grid {
+    grid-template-columns: 1fr;
   }
   .admin-form__grid {
     grid-template-columns: 1fr;

@@ -7,13 +7,14 @@ import { THEME_BOOT_SCRIPT } from "../lib/theme";
 import { ASSET_VERSION } from "../lib/brand";
 import { formatDate } from "./format";
 import type { SensitiveWordStats } from "../services/sensitive-words";
+import type { OverviewStats } from "../services/overview";
 
 type Shell = {
   site: SiteRow;
   locale: Locale;
   colorMode: ColorMode;
   admin: AdminUser | null;
-  active: "posts" | "comments" | "settings" | "account" | "migrate" | "login";
+  active: "overview" | "posts" | "comments" | "settings" | "account" | "migrate" | "login";
   children: Child;
 };
 
@@ -21,7 +22,8 @@ type Shell = {
 export function AdminShell({ site, locale, colorMode, admin, active, children }: Shell) {
   const name = siteName(site);
   const tabs: Array<{ key: Shell["active"]; href: string; label: Parameters<typeof t>[1] }> = [
-    { key: "posts", href: "/admin", label: "admin.tab.posts" },
+    { key: "overview", href: "/admin", label: "admin.tab.overview" },
+    { key: "posts", href: "/admin/posts", label: "admin.tab.posts" },
     { key: "comments", href: "/admin/comments", label: "admin.tab.comments" },
     { key: "settings", href: "/admin/settings", label: "admin.tab.settings" },
     { key: "migrate", href: "/admin/migrate", label: "admin.tab.migrate" },
@@ -118,6 +120,70 @@ export function AdminLoginPage({ site, locale, colorMode }: Omit<Shell, "childre
           </button>
         </form>
       </div>
+    </AdminShell>
+  );
+}
+
+export function AdminOverviewPage({
+  site,
+  locale,
+  colorMode,
+  admin,
+  stats,
+}: {
+  site: SiteRow;
+  locale: Locale;
+  colorMode: ColorMode;
+  admin: AdminUser;
+  stats: OverviewStats;
+}) {
+  const cards = [
+    { label: "admin.overview.posts", hint: "admin.overview.posts_hint", value: stats.postsLast30Days },
+    { label: "admin.overview.comments", hint: "admin.overview.comments_hint", value: stats.commentsLast30Days },
+    { label: "admin.overview.views", hint: "admin.overview.views_hint", value: stats.viewsLast30Days },
+  ] as const;
+
+  return (
+    <AdminShell site={site} locale={locale} colorMode={colorMode} admin={admin} active="overview">
+      <div class="admin-section-head">
+        <h1 class="admin-title">{t(locale, "admin.overview.title")}</h1>
+        <a class="btn btn--primary" href="/admin/new">
+          {t(locale, "admin.dashboard.new")}
+        </a>
+      </div>
+      <p class="overview-lede">{t(locale, "admin.overview.hint")}</p>
+
+      <div class="overview-grid">
+        {cards.map((card) => (
+          <article class="overview-card">
+            <span class="overview-card__label">{t(locale, card.label)}</span>
+            <strong class="overview-card__value">{card.value.toLocaleString("en-US")}</strong>
+            <span class="overview-card__hint">{t(locale, card.hint)}</span>
+          </article>
+        ))}
+      </div>
+
+      <section class="overview-section">
+        <div class="overview-section__head">
+          <h2 class="overview-section__title">{t(locale, "admin.overview.top_title")}</h2>
+          <span class="overview-section__hint">{t(locale, "admin.overview.top_hint")}</span>
+        </div>
+        {stats.topPosts.length === 0 ? (
+          <p class="muted">{t(locale, "admin.overview.top_empty")}</p>
+        ) : (
+          <ol class="overview-top">
+            {stats.topPosts.map((post, index) => (
+              <li class="overview-top__item">
+                <span class="overview-top__rank">{String(index + 1).padStart(2, "0")}</span>
+                <a class="overview-top__title" href={`/p/${post.slug}`} target="_blank" rel="noopener">
+                  {post.title}
+                </a>
+                <span class="overview-top__views">{t(locale, "post.views", { n: post.views })}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </AdminShell>
   );
 }
@@ -280,7 +346,7 @@ export function AdminEditorPage({
                 {t(locale, "admin.editor.view")}
               </a>
             ) : null}
-            <a class="btn btn--ghost" href="/admin">
+            <a class="btn btn--ghost" href="/admin/posts">
               {t(locale, "admin.editor.back")}
             </a>
             <button class="btn btn--primary" type="button" data-open-publish>

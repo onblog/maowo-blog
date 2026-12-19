@@ -6,12 +6,14 @@ import { listAll } from "../services/comments";
 import { buildAgentPrompt } from "../lib/agent-prompt";
 import { getSeriesById, listSeriesNames } from "../services/series";
 import { sensitiveWordStats } from "../services/sensitive-words";
+import { getOverview } from "../services/overview";
 import {
   AdminAccountPage,
   AdminCommentsPage,
   AdminEditorPage,
   AdminMigratePage,
   AdminLoginPage,
+  AdminOverviewPage,
   AdminPostsPage,
   AdminSettingsPage,
 } from "../views/admin";
@@ -56,6 +58,13 @@ adminPages.get("/login", async (c) => {
 adminPages.get("/", async (c) => {
   const blocked = guard(c);
   if (blocked) return blocked;
+  const stats = await getOverview(c.env);
+  return c.html(<AdminOverviewPage {...base(c)} admin={c.get("admin")!} stats={stats} />);
+});
+
+adminPages.get("/posts", async (c) => {
+  const blocked = guard(c);
+  if (blocked) return blocked;
   const posts = await listAllForAdmin(c.env);
   return c.html(<AdminPostsPage {...base(c)} admin={c.get("admin")!} posts={posts} />);
 });
@@ -73,7 +82,7 @@ adminPages.get("/edit/:id", async (c) => {
   const blocked = guard(c);
   if (blocked) return blocked;
   const post = await getById(c.env, c.req.param("id"));
-  if (!post) return c.redirect("/admin", 302);
+  if (!post) return c.redirect("/admin/posts", 302);
 
   // 标签回填：从 post_tags 取出名字拼成逗号串
   const { results } = await c.env.DB.prepare(

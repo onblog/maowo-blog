@@ -105,7 +105,8 @@ pages.get("/p/:slug", async (c) => {
   const { html, toc } = rendered;
 
   // 浏览量不再在这里自增：页面每次 SSR 都 +1 会把同一个人刷新十次算成十个读者。
-  // 现在由前台脚本带 localStorage 去重后调 `POST /api/views` 递增（见 public/app.js）。
+  // 现在由前台脚本带 localStorage 去重后调 `POST /api/views` 递增（见 public/app.js）；
+  // 同一请求也按自然月写入 post_view_days，供后台概览的「最近 30 天浏览数」汇总。
   return c.html(
     <PostPage
       {...baseProps(c)}

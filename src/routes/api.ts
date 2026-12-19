@@ -102,16 +102,24 @@ function allowView(ip: string): boolean {
 api.post("/views", async (c) => {
   if (!allowView(clientIp(c))) return c.json({ error: "too_fast" }, 429);
 
-  let body: { slug?: unknown; visitorId?: unknown };
+  let body: { slug?: unknown; visitorId?: unknown; countTotal?: unknown; countMonth?: unknown };
   try {
-    body = await c.req.json<{ slug?: unknown; visitorId?: unknown }>();
+    body = await c.req.json<{
+      slug?: unknown;
+      visitorId?: unknown;
+      countTotal?: unknown;
+      countMonth?: unknown;
+    }>();
   } catch {
     return c.json({ error: "invalid_body" }, 400);
   }
   const slug = typeof body.slug === "string" ? body.slug.trim().slice(0, 64) : "";
   if (!slug) return c.json({ error: "slug_required" }, 400);
 
-  const views = await incrementPublishedViews(c.env, slug);
+  // 旧版前端只发 slug/visitorId：默认两个都记，保证缓存中的旧脚本也能正常计数。
+  const countTotal = body.countTotal === undefined ? true : body.countTotal === true;
+  const countMonth = body.countMonth === undefined ? true : body.countMonth === true;
+  const views = await incrementPublishedViews(c.env, slug, { countTotal, countMonth });
   if (views === null) return c.json({ error: "post_not_found" }, 404);
 
   // visitorId 只表示「前端确实生成了一个稳定 ID」；服务端不落库、不记录、不返回。

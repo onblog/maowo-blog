@@ -44,6 +44,7 @@ That is the feature.
 
 ## Features
 
+- **Admin overview.** `/admin` opens with the last 30 days of writing, comments and views plus the top 10 posts by views. Views are counted from browser JavaScript — one report per reader per post per month — stored in D1; crawlers and prefetches never run the script.
 - **Markdown writing in the browser.** Server-side rendering with the *same* module the live site uses, so preview equals production.
 - **Reader-first reading experience.** 17.5px body, 1.9 line height, 720px measure, sticky table of contents, print stylesheet.
 - **Stable numeric URLs.** A post lives at `/{13-digit-timestamp}` and never changes when the title changes.
@@ -56,8 +57,9 @@ That is the feature.
   come from post titles, tags, and full text, are keyboard-navigable, and every query also has a shareable
   `/search?q=` fallback page that works without JavaScript.
 - **Reading counter without a tracking script.** Every post shows how many distinct browsers have read it. The browser
-  generates a visitor ID, stores `path → visitorId` in `localStorage`, and only calls `POST /api/views` the first time;
-  the server just increments `posts.views`. No cookies, no analytics vendor, no visitor table.
+  generates a visitor ID, stores `path → visitorId` in `localStorage`, and only calls `POST /api/views` the first time
+  for the lifetime counter; the same endpoint also records a per-browser, per-post, per-month bucket in
+  `post_view_days` for the admin overview's last-30-day views. No cookies, no analytics vendor, no visitor table.
 - **Copy-out friendly.** The editor copies the article as Markdown (for Markdown platforms) or as **WeChat-ready rich
   text**: every tag carries inline styles, because the WeChat editor strips `class` and external CSS. Images and
   in-site links become absolute URLs, non-WeChat links are collected into footnotes, and code highlighting is expanded
